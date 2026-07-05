@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEXICON — Daily Word Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1F2A;
+    --ink-2:#252b3a;
+    --parchment:#F2E9D8;
+    --parchment-dim:#3A3F4B;
+    --gold:#D4A63A;
+    --teal:#4C7A78;
+    --text:#ECE7DA;
+    --text-dim:#9CA3AF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--ink);
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(212,166,58,0.06), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(76,122,120,0.08), transparent 45%);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .ad-slot{
+    width:100%;
+    max-width:728px;
+    min-height:90px;
+    margin:12px auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:1px dashed rgba(236,231,218,0.25);
+    color:var(--text-dim);
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    border-radius:4px;
+  }
+  /* ============================================================
+     ADSENSE SLOT — replace this .ad-slot div's contents with your
+     AdSense <script> + <ins class="adsbygoogle"> tag once approved.
+     ============================================================ */
+
+  header{
+    text-align:center;
+    padding:28px 20px 8px;
+  }
+  .brand{
+    font-family:'Fraunces', serif;
+    font-weight:900;
+    font-size:38px;
+    letter-spacing:0.02em;
+    margin:0;
+    position:relative;
+    display:inline-block;
+  }
+  .brand::after{
+    content:"";
+    position:absolute;
+    left:4px; right:4px; bottom:-6px;
+    height:3px;
+    background:linear-gradient(90deg, var(--gold), transparent);
+  }
+  .tagline{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    margin-top:14px;
+  }
+  .puzzle-number{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--gold);
+    margin-top:4px;
+    letter-spacing:0.08em;
+  }
+
+  main{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:20px 16px 10px;
+    width:100%;
+  }
+
+  #board{
+    display:grid;
+    grid-template-rows:repeat(6, 1fr);
+    gap:6px;
+    margin-bottom:26px;
+  }
+  .row{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:6px;
+  }
+  .tile{
+    width:52px;
+    height:52px;
+    border:2px solid rgba(236,231,218,0.18);
+    border-radius:4px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:700;
+    font-size:24px;
+    color:var(--text);
+    text-transform:uppercase;
+    background:transparent;
+    transition:transform 0.15s ease;
+  }
+  .tile.filled{
+    border-color:rgba(236,231,218,0.45);
+    transform:scale(1.03);
+  }
+  .tile.reveal{
+    animation:flip 0.5s ease forwards;
+  }
+  @keyframes flip{
+    0%{transform:rotateX(0deg);}
+    50%{transform:rotateX(90deg);}
+    51%{transform:rotateX(90deg);}
+    100%{transform:rotateX(0deg);}
+  }
+  .tile.correct{ background:var(--gold); border-color:var(--gold); color:var(--ink); }
+  .tile.present{ background:var(--teal); border-color:var(--teal); color:var(--text); }
+  .tile.absent{ background:var(--parchment-dim); border-color:var(--parchment-dim); color:var(--text-dim); }
+
+  #keyboard{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    width:100%;
+    max-width:480px;
+  }
+  .krow{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+  }
+  .key{
+    background:var(--ink-2);
+    border:1px solid rgba(236,231,218,0.15);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    border-radius:4px;
+    padding:14px 0;
+    flex:1;
+    max-width:40px;
+    cursor:pointer;
+    user-select:none;
+    text-transform:uppercase;
+    transition:background 0.15s, transform 0.1s;
+  }
+  .key:hover{ background:#313749; }
+  .key:active{ transform:scale(0.94); }
+  .key.wide{ max-width:64px; font-size:11px; }
+  .key.correct{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .key.present{ background:var(--teal); color:var(--text); border-color:var(--teal); }
+  .key.absent{ background:var(--parchment-dim); color:var(--text-dim); border-color:var(--parchment-dim); }
+
+  #message{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--gold);
+    height:20px;
+    margin-bottom:12px;
+    text-align:center;
+    letter-spacing:0.04em;
+  }
+
+  #modal-backdrop{
+    position:fixed; inset:0;
+    background:rgba(27,31,42,0.85);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:10;
+  }
+  #modal{
+    background:var(--ink-2);
+    border:1px solid rgba(212,166,58,0.3);
+    border-radius:8px;
+    padding:32px 28px;
+    max-width:340px;
+    text-align:center;
+  }
+  #modal h2{
+    font-family:'Fraunces', serif;
+    font-weight:900;
+    font-size:26px;
+    margin:0 0 8px;
+  }
+  #modal p{
+    color:var(--text-dim);
+    font-size:14px;
+    margin:0 0 20px;
+    line-height:1.5;
+  }
+  #share-grid{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:20px;
+    line-height:1.3;
+    margin-bottom:20px;
+    white-space:pre;
+  }
+  #share-btn{
+    background:var(--gold);
+    color:var(--ink);
+    border:none;
+    padding:12px 24px;
+    border-radius:4px;
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+  }
+  #share-btn:hover{ opacity:0.9; }
+  .countdown{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    margin-top:16px;
+  }
+
+  footer{
+    color:var(--text-dim);
+    font-size:11px;
+    padding:20px 0 8px;
+    text-align:center;
+    letter-spacing:0.04em;
+  }
+
+  @media (max-width:380px){
+    .tile{ width:44px; height:44px; font-size:20px; }
+    .key{ padding:12px 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .tile.reveal{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ad-slot" id="ad-top">Ad space — 728×90</div>
+
+<header>
+  <h1 class="brand">LEXICON</h1>
+  <div class="tagline">One word. Six tries. Every day.</div>
+  <div class="puzzle-number" id="puzzle-number"></div>
+</header>
+
+<main>
+  <div id="message"></div>
+  <div id="board"></div>
+  <div id="keyboard"></div>
+</main>
+
+<div class="ad-slot" id="ad-bottom">Ad space — 728×90</div>
+
+<footer>Lexicon — a new word every day.</footer>
+
+<div id="modal-backdrop">
+  <div id="modal">
+    <h2 id="modal-title"></h2>
+    <p id="modal-subtitle"></p>
+    <div id="share-grid"></div>
+    <button id="share-btn">Copy result</button>
+    <div class="countdown" id="countdown"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   WORD LIST — a small curated set of common 5-letter words.
+   The word of the day is chosen deterministically from today's
+   date, so everyone sees the same puzzle and it's stable on reload.
+   ============================================================ */
+const WORDS = [
+  "ABOUT","ABIDE","ABYSS","ADAPT","ADORE","AFTER","AGENT","AGREE","ALARM","ALBUM",
+  "ALERT","ALIKE","ALIVE","ALONE","AMBER","AMONG","ANGLE","ANGRY","APPLE","APPLY",
+  "ARENA","ARGUE","ARISE","ARROW","ASSET","AUDIO","AVOID","AWAKE","BADGE","BAKER",
+  "BASIC","BEACH","BEGIN","BLAZE","BLEND","BLESS","BLOOM","BOARD","BOOST","BRAIN",
+  "BRAVE","BREAD","BRICK","BRIEF","BRING","BROOK","BUILD","BUNCH","CABIN","CANDY",
+  "CHAIR","CHARM","CHASE","CHEST","CHILD","CLAIM","CLASS","CLEAN","CLIMB","CLOCK",
+  "CLOUD","COAST","CRAFT","CRANE","CRISP","CROWN","DANCE","DELTA","DEPTH","DIARY",
+  "DOUBT","DRAFT","DREAM","DRIFT","EAGER","EARLY","EARTH","EIGHT","ELDER","EMPTY",
+  "ENJOY","ENTER","EQUAL","EVENT","EVERY","EXACT","FAITH","FIELD","FIGHT","FINAL",
+  "FLAME","FLASH","FLOAT","FLOOR","FOCUS","FORCE","FORGE","FRAME","FRESH","FRUIT",
+  "GHOST","GIANT","GLARE","GLASS","GLORY","GRACE","GRAIN","GRAND","GRANT","GRASP",
+  "GREEN","GRIEF","GUARD","GUESS","GUIDE","HABIT","HAPPY","HARSH","HEART","HONEY",
+  "HONOR","HOUSE","HUMOR","IDEAL","IMAGE","INDEX","INPUT","ISSUE","IVORY","JOINT",
+  "JUDGE","KNEEL","KNIFE","KNOCK","LEARN","LEVEL","LIGHT","LIMIT","LOGIC","LUCKY",
+  "MAGIC","MAJOR","MARCH","MATCH","MENTOR","MERIT","MODEL","MONEY","MONTH","MORAL",
+  "MOTOR","MOUNT","MUSIC","NAIVE","NIGHT","NOBLE","NORTH","NOVEL","OCEAN","OFFER",
+  "ORBIT","ORDER","OUTER","PANEL","PAPER","PATCH","PEACE","PHASE","PILOT","PITCH",
+  "PLAIN","PLANE","PLANT","PLATE","POINT","POWER","PRIDE","PRIME","PRIZE","PROOF",
+  "PROUD","QUEST","QUICK","QUIET","RADIO","RAISE","RANGE","RAPID","REACH","READY",
+  "REALM","RIVER","ROBOT","ROUND","ROUTE","ROYAL","SCALE","SCENE","SCOPE","SHADE",
+  "SHAPE","SHARE","SHARP","SHINE","SHORE","SHOUT","SIGHT","SILLY","SMART","SMILE",
+  "SOLAR","SOLID","SOUND","SPACE","SPARE","SPARK","SPEAK","SPEED","SPICE","SPINE",
+  "SPIRIT","SPLIT","SPORT","STAGE","STARE","START","STEAM","STEEL","STICK","STONE",
+  "STORM","STORY","STUDY","STYLE","SUGAR","SUPER","SWEET","SWIFT","TABLE","TASTE",
+  "TEACH","TEMPO","THANK","THEME","THICK","THING","THINK","THROW","TIGHT","TITLE",
+  "TODAY","TOTAL","TOUCH","TOWER","TRACE","TRACK","TRADE","TRAIL","TRAIN","TREAT",
+  "TREND","TRUST","TRUTH","TWIST","UNITY","URBAN","VALID","VALUE","VAPOR","VIVID",
+  "VOICE","WATCH","WATER","WEIGH","WHEAT","WHEEL","WHOLE","WORLD","WORRY","WORTH",
+  "WOUND","WRIST","WRITE","YOUTH","ZEBRA"
+].filter(w => w.length === 5);
+
+function dayIndex(){
+  const epoch = new Date(2024,0,1);
+  const now = new Date();
+  const utcNow = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const utcEpoch = Date.UTC(2024,0,1);
+  return Math.floor((utcNow - utcEpoch) / 86400000);
+}
+const idx = dayIndex();
+const ANSWER = WORDS[idx % WORDS.length];
+document.getElementById('puzzle-number').textContent = "PUZZLE #" + (idx + 1);
+
+const ROWS = 6, COLS = 5;
+let currentRow = 0, currentCol = 0;
+let grid = Array.from({length:ROWS}, () => Array(COLS).fill(""));
+let rowStatuses = Array.from({length:ROWS}, () => Array(COLS).fill(""));
+let gameOver = false;
+const STORAGE_KEY = "lexicon-state-" + idx;
+
+const boardEl = document.getElementById('board');
+const messageEl = document.getElementById('message');
+const keyboardEl = document.getElementById('keyboard');
+
+function buildBoard(){
+  boardEl.innerHTML = "";
+  for(let r=0;r<ROWS;r++){
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'row';
+    rowDiv.id = 'row-'+r;
+    for(let c=0;c<COLS;c++){
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.id = `tile-${r}-${c}`;
+      rowDiv.appendChild(tile);
+    }
+    boardEl.appendChild(rowDiv);
+  }
+}
+
+const KEY_ROWS = [
+  ["Q","W","E","R","T","Y","U","I","O","P"],
+  ["A","S","D","F","G","H","J","K","L"],
+  ["ENTER","Z","X","C","V","B","N","M","BACK"]
+];
+
+function buildKeyboard(){
+  keyboardEl.innerHTML = "";
+  KEY_ROWS.forEach(row => {
+    const krow = document.createElement('div');
+    krow.className = 'krow';
+    row.forEach(k => {
+      const key = document.createElement('div');
+      key.className = 'key' + (k.length > 1 ? ' wide' : '');
+      key.textContent = k === "BACK" ? "⌫" : (k === "ENTER" ? "ENTER" : k);
+      key.dataset.key = k;
+      key.addEventListener('click', () => handleKey(k));
+      krow.appendChild(key);
+    });
+    keyboardEl.appendChild(krow);
+  });
+}
+
+function handleKey(k){
+  if(gameOver) return;
+  if(k === "ENTER"){ submitGuess(); return; }
+  if(k === "BACK"){ deleteLetter(); return; }
+  addLetter(k);
+}
+
+function addLetter(letter){
+  if(currentCol >= COLS) return;
+  grid[currentRow][currentCol] = letter;
+  const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+  tile.textContent = letter;
+  tile.classList.add('filled');
+  currentCol++;
+}
+
+function deleteLetter(){
+  if(currentCol <= 0) return;
+  currentCol--;
+  grid[currentRow][currentCol] = "";
+  const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+  tile.textContent = "";
+  tile.classList.remove('filled');
+}
+
+function showMessage(msg, duration=1400){
+  messageEl.textContent = msg;
+  if(duration > 0){
+    setTimeout(() => { if(messageEl.textContent === msg) messageEl.textContent = ""; }, duration);
+  }
+}
+
+function submitGuess(){
+  if(currentCol < COLS){
+    showMessage("Not enough letters");
+    shakeRow(currentRow);
+    return;
+  }
+  const guess = grid[currentRow].join("");
+  const statuses = evaluateGuess(guess, ANSWER);
+  rowStatuses[currentRow] = statuses;
+  revealRow(currentRow, statuses, guess);
+
+  const won = statuses.every(s => s === "correct");
+  const lastRow = currentRow === ROWS - 1;
+
+  setTimeout(() => {
+    if(won){
+      gameOver = true;
+      saveState("won");
+      showEndModal(true);
+    } else if(lastRow){
+      gameOver = true;
+      saveState("lost");
+      showEndModal(false);
+    } else {
+      currentRow++;
+      currentCol = 0;
+      saveState("playing");
+    }
+  }, COLS * 350 + 200);
+}
+
+function evaluateGuess(guess, answer){
+  const result = Array(COLS).fill("absent");
+  const answerLetters = answer.split("");
+  const used = Array(COLS).fill(false);
+
+  for(let i=0;i<COLS;i++){
+    if(guess[i] === answerLetters[i]){
+      result[i] = "correct";
+      used[i] = true;
+    }
+  }
+  for(let i=0;i<COLS;i++){
+    if(result[i] === "correct") continue;
+    for(let j=0;j<COLS;j++){
+      if(!used[j] && guess[i] === answerLetters[j]){
+        result[i] = "present";
+        used[j] = true;
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+function revealRow(r, statuses, guess){
+  for(let c=0;c<COLS;c++){
+    const tile = document.getElementById(`tile-${r}-${c}`);
+    setTimeout(() => {
+      tile.classList.add('reveal');
+      setTimeout(() => {
+        tile.classList.add(statuses[c]);
+      }, 250);
+      updateKeyColor(guess[c], statuses[c]);
+    }, c * 350);
+  }
+}
+
+function updateKeyColor(letter, status){
+  const keyEl = document.querySelector(`.key[data-key="${letter}"]`);
+  if(!keyEl) return;
+  const rank = {absent:0, present:1, correct:2};
+  const currentStatus = [...keyEl.classList].find(c => ['absent','present','correct'].includes(c));
+  if(!currentStatus || rank[status] > rank[currentStatus]){
+    keyEl.classList.remove('absent','present','correct');
+    keyEl.classList.add(status);
+  }
+}
+
+function shakeRow(r){
+  const rowEl = document.getElementById('row-'+r);
+  rowEl.style.transform = "translateX(-4px)";
+  setTimeout(() => rowEl.style.transform = "translateX(4px)", 80);
+  setTimeout(() => rowEl.style.transform = "translateX(0)", 160);
+}
+
+function showEndModal(won){
+  const backdrop = document.getElementById('modal-backdrop');
+  const title = document.getElementById('modal-title');
+  const subtitle = document.getElementById('modal-subtitle');
+  const shareGrid = document.getElementById('share-grid');
+  const countdown = document.getElementById('countdown');
+
+  title.textContent = won ? "Solved" : "Next time";
+  subtitle.textContent = won
+    ? `You got it in ${currentRow + 1} of ${ROWS}.`
+    : `The word was ${ANSWER}.`;
+
+  const emojiMap = {correct:"🟨", present:"🟩", absent:"⬛"};
+  let lines = [];
+  for(let r=0;r<=currentRow && r<ROWS;r++){
+    if(rowStatuses[r].some(s=>s)){
+      lines.push(rowStatuses[r].map(s => emojiMap[s]).join(""));
+    }
+  }
+  shareGrid.textContent = `LEXICON #${idx+1} ${won ? currentRow+1 : "X"}/${ROWS}\n\n` + lines.join("\n");
+
+  backdrop.style.display = "flex";
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+}
+
+function updateCountdown(){
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setHours(24,0,0,0);
+  const diff = tomorrow - now;
+  const h = String(Math.floor(diff/3600000)).padStart(2,'0');
+  const m = String(Math.floor((diff%3600000)/60000)).padStart(2,'0');
+  const s = String(Math.floor((diff%60000)/1000)).padStart(2,'0');
+  document.getElementById('countdown').textContent = `Next word in ${h}:${m}:${s}`;
+}
+
+document.getElementById('share-btn').addEventListener('click', () => {
+  const text = document.getElementById('share-grid').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    showMessage("Copied to clipboard");
+  }).catch(() => {
+    showMessage("Couldn't copy — select manually");
+  });
+});
+
+document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+  if(e.target.id === 'modal-backdrop') e.stopPropagation();
+});
+
+window.addEventListener('keydown', (e) => {
+  if(gameOver) return;
+  const key = e.key.toUpperCase();
+  if(key === "ENTER"){ handleKey("ENTER"); }
+  else if(key === "BACKSPACE"){ handleKey("BACK"); }
+  else if(/^[A-Z]$/.test(key)){ handleKey(key); }
+});
+
+function saveState(status){
+  try{
+    const state = { grid, rowStatuses, currentRow, currentCol, status };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){}
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const state = JSON.parse(raw);
+    grid = state.grid;
+    rowStatuses = state.rowStatuses;
+    currentRow = state.currentRow;
+    currentCol = state.currentCol;
+
+    for(let r=0;r<ROWS;r++){
+      for(let c=0;c<COLS;c++){
+        const letter = grid[r][c];
+        if(!letter) continue;
+        const tile = document.getElementById(`tile-${r}-${c}`);
+        tile.textContent = letter;
+        tile.classList.add('filled');
+        if(rowStatuses[r][c]){
+          tile.classList.add(rowStatuses[r][c]);
+          updateKeyColor(letter, rowStatuses[r][c]);
+        }
+      }
+    }
+    if(state.status === "won" || state.status === "lost"){
+      gameOver = true;
+      showEndModal(state.status === "won");
+    }
+  }catch(e){}
+}
+
+buildBoard();
+buildKeyboard();
+loadState();
+</script>
+</body>
+</html>
